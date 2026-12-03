@@ -1,0 +1,7 @@
+*
+!Dockerfile
+!requirements.txt
+!app.py
+!test_model.py
+!best_plant_species_model.keras
+!species_labels.json
