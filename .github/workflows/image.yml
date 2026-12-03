@@ -1,27 +1,24 @@
-name: Build and publish the plant detector
+name: Publish the plant detector image
 on:
   push:
-    branches: [main]
+    tags: ['v*']
   workflow_dispatch:
 permissions:
-  contents: read
-  packages: write
+  contents: write
 jobs:
   publish:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - name: Build and test the image
+      - uses: actions/checkout@v6
+      - name: Build and verify the release image
         run: |
-          docker build -t plant-species:test .
-          docker run --rm plant-species:test python test_model.py
-      - name: Publish tested image
+          docker build -t plant-species-detector:release .
+          docker run --rm plant-species-detector:release python test_model.py
+          docker save plant-species-detector:release | gzip -1 > plant-species-detector.tar.gz
+      - name: Publish Docker image archive
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          image="ghcr.io/${GITHUB_REPOSITORY,,}"
-          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-          for tag in "$GITHUB_SHA" latest; do
-            docker tag plant-species:test "$image:$tag"
-            docker push "$image:$tag"
-          done
+          tag="$GITHUB_REF_NAME"
+          if [[ "$GITHUB_REF_TYPE" != tag ]]; then tag="build-$GITHUB_SHA"; fi
+          gh release create "$tag" plant-species-detector.tar.gz --target "$GITHUB_SHA" --title "Plant Species Detector $tag" --notes "Download the Linux AMD64 Docker image and follow the README to launch the app."
